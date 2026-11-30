@@ -16,4 +16,36 @@ Then start the agent from the repository root:
 node coding-harness/src/loop.ts
 ```
 
-To exit the agent, press Ctrl+D at the `>` prompt. The starter writes the conversation to standard error when it exits this way.
+If your key is stored in `.env` in the repository root, run:
+
+```sh
+node --env-file=.env coding-harness/src/loop.ts
+```
+
+To exit the agent, press Ctrl+D at the `>` prompt.
+
+## Session logs and tool failures (Lab 1, Part 2)
+
+The agent prints the path of a new `coding-harness/sessions/*.jsonl` file at
+startup. Each message is appended immediately, including the system prompt,
+user prompts, assistant replies and tool results. You can open the log while
+the agent is still running. Tool results keep the starter's `user` role and
+`tool_result(...)` format.
+
+Tool results also appear in the terminal, shortened to 1,200 characters for
+long results. The log and model receive the complete result. Tool execution
+errors, unknown tool names and invalid JSON arguments are returned to the
+model as tool results so it can continue the turn.
+
+Run these prompts separately, keeping the agent open while inspecting the log:
+
+1. `Read coding-harness/README.md and tell me how to exit the agent.`
+   The log should contain the system prompt, your prompt, the tool call, the
+   complete tool result and the answer before you exit.
+2. `Read docs/does-not-exist.md and tell me what it says.`
+   The log should contain the failed read and its error as a tool result. The
+   model should explain that the file does not exist, and `>` should appear
+   again.
+
+Session files are ignored by Git. The old `2> conversation.json` redirection
+is no longer needed.

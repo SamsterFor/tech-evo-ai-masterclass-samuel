@@ -1,0 +1,17 @@
+node:internal/fs/promises:640
+  return new FileHandle(await PromisePrototypeThen(
+                        ^
+
+Error: ENOENT: no such file or directory, open 'docs/does-not-exist.md'
+    at async open (node:internal/fs/promises:640:25)
+    at async readFile (node:internal/fs/promises:1287:14)
+    at async file:///Users/sednice13/Documents/forefront_dev/techevo/tech-evo-ai-masterclass-samuel/coding-harness/src/loop.ts:52:54
+    at async runLoop (file:///Users/sednice13/Documents/forefront_dev/techevo/tech-evo-ai-masterclass-samuel/coding-harness/src/loop.ts:86:20)
+    at async file:///Users/sednice13/Documents/forefront_dev/techevo/tech-evo-ai-masterclass-samuel/coding-harness/src/loop.ts:95:15 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'docs/does-not-exist.md'
+}
+
+Node.js v24.16.0

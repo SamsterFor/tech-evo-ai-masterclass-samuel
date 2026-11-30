@@ -1,4 +1,6 @@
 import { exec } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { appendFileSync, mkdirSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
@@ -20,7 +22,10 @@ async function sendMessages(conversation: Message[]) {
       messages: conversation,
     }),
   });
-  const data = await response.json()
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(`OpenRouter HTTP ${response.status}: ${data.error?.message ?? response.statusText}`);
+  }
   return data.choices[0].message.content;
 }
 
@@ -47,14 +52,24 @@ function extractToolCall(text: string): (() => Promise<string>) | null {
   for (const line of text.split("\n")) {
     const match = line.trim().match(/^tool:\s*(\w+)\((.*)\)$/);
     if (!match) continue;
-    const tool = tools[match[1]!]!;
-    const input = JSON.parse(match[2]!);
-    return async () => `tool_result(${JSON.stringify(await tool(input))})`;
+    return async () => {
+      try {
+        const name = match[1]!;
+        if (!Object.hasOwn(tools, name)) {
+          throw new Error(`Unknown tool: ${name}`);
+        }
+        const input = JSON.parse(match[2]!);
+        return `tool_result(${JSON.stringify(await tools[name]!(input))})`;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return `tool_result(${JSON.stringify(`Error: ${message}`)})`;
+      }
+    };
   }
   return null;
 }
 
-const systemPrompt = `You are a coding assistant operating inside a coding agent harness. Help users inspect files, run commands, and modify code.
+const systemPrompt = `You are a coding assistant operating inside a coding agent harness. Help users inspect files, run commands, and modify code. Always write your final answer in Swedish, even when the user asks in English.
 <tools>
 - read: Read a file's contents. Arguments: { "path": string }.
 - write: Create or overwrite a file. Arguments: { "path": string, "content": string }.
@@ -71,20 +86,36 @@ ${process.cwd().replace(/\\/g, "/")}
 </cwd>
 `;
 
-const conversation: Message[] = [{ role: "system", content: systemPrompt }];
+const sessionsDirectory = new URL("../sessions/", import.meta.url);
+mkdirSync(sessionsDirectory, { recursive: true });
+const sessionLog = new URL(`${Date.now()}-${randomUUID()}.jsonl`, sessionsDirectory);
+console.log(`Session log: ${sessionLog.pathname}`);
+
+const conversation: Message[] = [];
+
+function addMessage(message: Message): void {
+  appendFileSync(sessionLog, JSON.stringify(message) + "\n", "utf8");
+  conversation.push(message);
+}
+
+addMessage({ role: "system", content: systemPrompt });
 
 async function runLoop(prompt: string): Promise<void> {
-  conversation.push({ role: "user", content: prompt });
+  addMessage({ role: "user", content: prompt });
   while (true) {
     const reply = await sendMessages(conversation);
-    conversation.push({ role: "assistant", content: reply });
-    console.log(reply)
+    addMessage({ role: "assistant", content: reply });
+    console.log(reply);
 
     const toolCall = extractToolCall(reply);
     if (toolCall === null) break;
 
     const output = await toolCall();
-    conversation.push({ role: "user", content: output });
+    addMessage({ role: "user", content: output });
+    const terminalLimit = 1200;
+    console.log(output.length > terminalLimit
+      ? `${output.slice(0, terminalLimit)}\n… [förkortat; hela resultatet finns i sessionsloggen]`
+      : output);
   }
 }
 
@@ -92,7 +123,12 @@ process.stdin.setEncoding("utf8");
 process.stdout.write("> ");
 for await (const chunk of process.stdin as AsyncIterable<string>) {
   const prompt = chunk.trim();
-  if (prompt) await runLoop(prompt);
+  if (prompt) {
+    try {
+      await runLoop(prompt);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+    }
+  }
   process.stdout.write("> ");
 }
-console.error(JSON.stringify(conversation));
