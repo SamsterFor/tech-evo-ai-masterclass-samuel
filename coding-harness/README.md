@@ -49,3 +49,20 @@ Run these prompts separately, keeping the agent open while inspecting the log:
 
 Session files are ignored by Git. The old `2> conversation.json` redirection
 is no longer needed.
+
+## Environment context (Lab 1, Part 3)
+
+At startup, the system prompt includes the local date, operating system and
+whether the working directory is inside a Git repository. These facts are
+collected once per session; restart the agent to refresh them. If Git is
+unavailable, the Git repository flag defaults to `false`.
+
+To test, start the agent and enter:
+
+```text
+What is the date today, and which operating system do I use?
+```
+
+The agent should answer without a `tool:` call. Open the session log printed
+at startup and check that its first message (`system`) contains an
+`<environment>` block with `Date`, `Operating system` and `Git repository`.

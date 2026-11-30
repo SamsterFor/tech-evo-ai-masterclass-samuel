@@ -1,8 +1,9 @@
-import { exec } from "node:child_process";
+import { exec, execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { appendFileSync, mkdirSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { platform } from "node:os";
 
 interface Message {
   role: "system" | "user" | "assistant";
@@ -69,7 +70,21 @@ function extractToolCall(text: string): (() => Promise<string>) | null {
   return null;
 }
 
+const today = new Date().toLocaleDateString("sv-SE");
+const operatingSystem = platform() === "darwin" ? "macOS" : platform();
+let isGitRepository = false;
+
+try {
+  isGitRepository = execFileSync("git", ["rev-parse", "--is-inside-work-tree"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  }).trim() === "true";
+} catch {
+  // Git is unavailable or the working directory is outside a Git repository.
+}
+
 const systemPrompt = `You are a coding assistant operating inside a coding agent harness. Help users inspect files, run commands, and modify code. Always write your final answer in Swedish, even when the user asks in English.
+Use the environment facts below to answer questions about the date, operating system and Git status without a tool call. These facts were collected when the session started.
 <tools>
 - read: Read a file's contents. Arguments: { "path": string }.
 - write: Create or overwrite a file. Arguments: { "path": string, "content": string }.
@@ -84,6 +99,12 @@ Use compact single-line JSON with double quotes. After you receive a tool_result
 <cwd>
 ${process.cwd().replace(/\\/g, "/")}
 </cwd>
+
+<environment>
+Date: ${today}
+Operating system: ${operatingSystem}
+Git repository: ${isGitRepository}
+</environment>
 `;
 
 const sessionsDirectory = new URL("../sessions/", import.meta.url);
