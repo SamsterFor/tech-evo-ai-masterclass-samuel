@@ -66,3 +66,15 @@ What is the date today, and which operating system do I use?
 The agent should answer without a `tool:` call. Open the session log printed
 at startup and check that its first message (`system`) contains an
 `<environment>` block with `Date`, `Operating system` and `Git repository`.
+
+## Project instructions (Lab 1, Part 3)
+
+At startup, the harness reads `AGENTS.md` from the working directory, if it
+exists. Its complete contents are included in the system prompt inside
+`<project_instructions>`. Restart the agent after editing this file. A missing
+file is allowed; other read errors stop startup with an error.
+
+The repository's example instruction starts each final answer with
+`Hej från projektet!`. Start the agent from the repository root and ask
+`Vad är 2 + 2?`. Check that the answer starts with that greeting, and that
+the first (`system`) message in the session log includes the instruction.

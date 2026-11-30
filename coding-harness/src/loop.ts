@@ -2,7 +2,7 @@ import { exec, execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { appendFileSync, mkdirSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { dirname, resolve } from "node:path";
 import { platform } from "node:os";
 
 interface Message {
@@ -83,6 +83,15 @@ try {
   // Git is unavailable or the working directory is outside a Git repository.
 }
 
+let projectInstructions = "";
+try {
+  projectInstructions = await readFile(resolve(process.cwd(), "AGENTS.md"), "utf8");
+} catch (error) {
+  if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+    throw error;
+  }
+}
+
 const systemPrompt = `You are a coding assistant operating inside a coding agent harness. Help users inspect files, run commands, and modify code. Always write your final answer in Swedish, even when the user asks in English.
 Use the environment facts below to answer questions about the date, operating system and Git status without a tool call. These facts were collected when the session started.
 <tools>
@@ -105,6 +114,11 @@ Date: ${today}
 Operating system: ${operatingSystem}
 Git repository: ${isGitRepository}
 </environment>
+${projectInstructions ? `
+<project_instructions>
+${projectInstructions}
+</project_instructions>
+` : ""}
 `;
 
 const sessionsDirectory = new URL("../sessions/", import.meta.url);
