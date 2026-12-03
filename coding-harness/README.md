@@ -1,5 +1,8 @@
 # Coding harness
 
+API requests use the OpenAI SDK configured with OpenRouter's
+`https://openrouter.ai/api/v1` base URL and `OPENROUTER_API_KEY`.
+
 [`src/loop.ts`](src/loop.ts) is the starting point for the coding agent lab. It is a complete coding agent in 98 lines. The agent sends your prompt to a model through OpenRouter. If the model asks to use a tool, the agent runs it and sends the result back. When the model replies without asking for a tool, the current turn ends. The agent shows the `>` prompt and waits for your next message.
 
 ## Run the starter
@@ -49,6 +52,16 @@ Run these prompts separately, keeping the agent open while inspecting the log:
 
 Session files are ignored by Git. The old `2> conversation.json` redirection
 is no longer needed.
+
+To verify SDK authentication error handling, start with a temporary invalid
+key (the real key in `.env` is not changed):
+
+```sh
+OPENROUTER_API_KEY=wrong-key node --env-file=.env coding-harness/src/loop.ts
+```
+
+Enter a prompt. An authentication error including HTTP status `401` should
+appear, followed by the `>` prompt. Exit and restart normally to use the real key.
 
 ## Environment context (Lab 1, Part 3)
 

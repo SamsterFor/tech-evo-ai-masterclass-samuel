@@ -31,13 +31,19 @@ for (const scenario of [
           ${scenario.name === "trace" ? `assert.equal(messages.at(-1).content, 'tool_result(' + JSON.stringify(readFileSync('coding-harness/README.md', 'utf8')) + ')');` : ""}
           content = 'Turn finished';
         } else content = 'Still running';
-        return { ok: true, json: async () => ({ choices: [{ message: { content } }] }) };
+        return new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+          headers: { 'Content-Type': 'application/json' },
+        });
       };
     `;
     const child = spawn(process.execPath, [
       "--import", `data:text/javascript,${encodeURIComponent(mock)}`,
       "coding-harness/src/loop.ts",
-    ], { cwd: root, stdio: ["pipe", "pipe", "pipe"] });
+    ], {
+      cwd: root,
+      env: { ...process.env, OPENROUTER_API_KEY: "test-key" },
+      stdio: ["pipe", "pipe", "pipe"],
+    });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", chunk => { stdout += chunk; });
